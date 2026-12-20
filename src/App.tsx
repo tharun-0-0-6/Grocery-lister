@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
-import type { CartItem, Product, UnitType } from './types'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { CartItem, FavoriteList, Product, UnitType } from './types'
 import { db } from './database/indexedDB'
-import { cartRepository, productRepository, savedListRepository } from './database/repositories'
+import { cartRepository, favoriteRepository, productRepository, savedListRepository } from './database/repositories'
 import { initializeCatalogue, isInitialized } from './services/initialDownloadService'
 import { shareText, shareViaWhatsApp } from './services/sharingService'
 import { formatGroceryList } from './utils/formatGroceryList'
@@ -15,19 +15,31 @@ function App() {
   const [progress, setProgress] = useState({ downloaded: 0, total: 0 })
   const [products, setProducts] = useState<Product[]>([])
   const [cart, setCart] = useState<CartItem[]>([])
+  const [favoriteLists, setFavoriteLists] = useState<FavoriteList[]>([])
+  const [activeFavoriteId, setActiveFavoriteId] = useState<string | null>(null)
+  const [showFavoriteLists, setShowFavoriteLists] = useState(false)
   const [quantities, setQuantities] = useState<Record<string, number>>({})
   const [search, setSearch] = useState('')
-  const [review, setReview] = useState(false)
+  const [reviewMode, setReviewMode] = useState<'cart' | 'favorite' | null>(null)
   const [online, setOnline] = useState(navigator.onLine)
-  const [toast, setToast] = useState('')
+  const [toast, setToast] = useState<{ id: number; message: string; fading: boolean } | null>(null)
+  const toastSequence = useRef(0)
+
+  const showToast = (message: string) => {
+    setToast({ id: ++toastSequence.current, message, fading: false })
+  }
 
   const loadLocalData = async () => {
-    const localProducts = await productRepository.getActive()
-    const localCart = (await cartRepository.getAll()).sort((a, b) =>
-      a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
-    )
+    const [localProducts, storedCart, localFavorites] = await Promise.all([
+      productRepository.getActive(),
+      cartRepository.getAll(),
+      favoriteRepository.getAll()
+    ])
+    const localCart = storedCart.sort((a, b) =>
+      a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
     setProducts(localProducts)
     setCart(localCart)
+    setFavoriteLists(localFavorites.sort((a, b) => a.createdAt.localeCompare(b.createdAt)))
     setQuantities((current) => {
       const next = { ...current }
       localProducts.forEach((product) => {
@@ -108,15 +120,36 @@ function App() {
     }
   }, [])
 
+  const toastId = toast?.id
+
+  useEffect(() => {
+    if (toastId === undefined) return
+
+    const fadeTimeout = window.setTimeout(() => {
+      setToast((current) => current?.id === toastId ? { ...current, fading: true } : current)
+    }, 2000)
+    const dismissTimeout = window.setTimeout(() => {
+      setToast((current) => current?.id === toastId ? null : current)
+    }, 2400)
+
+    return () => {
+      window.clearTimeout(fadeTimeout)
+      window.clearTimeout(dismissTimeout)
+    }
+  }, [toastId])
+
   const visibleProducts = useMemo(() => {
     const term = search.trim().toLowerCase()
     return term ? products.filter((product) => product.name.toLowerCase().includes(term)) : products
   }, [products, search])
 
+  const activeFavorite = favoriteLists.find((list) => list.id === activeFavoriteId) ?? null
+  const reviewItems = reviewMode === 'favorite' ? activeFavorite?.items ?? [] : cart
+
   const addToCart = async (product: Product) => {
     const quantity = quantities[product.id]
     if (!quantity || quantity < 1) {
-      setToast('Please enter a valid quantity')
+      showToast('Please enter a valid quantity')
       return
     }
     const item: CartItem = {
@@ -135,7 +168,7 @@ function App() {
         products.findIndex((product) => product.id === b.productId)
       )
     })
-    setToast(`${product.name} added`)
+    showToast(`${product.name} added`)
   }
 
   const updateCartItem = async (item: CartItem, quantity: number) => {
@@ -155,16 +188,77 @@ function App() {
     setCart([])
   }
 
+  const persistFavoriteUpdate = async (
+    favoriteId: string,
+    update: (list: FavoriteList) => FavoriteList
+  ) => {
+    const updated = await favoriteRepository.update(favoriteId, update)
+    setFavoriteLists((current) => current.map((list) => list.id === updated.id ? updated : list))
+  }
+
+  const updateFavoriteItem = async (item: CartItem, quantity: number) => {
+    if (!activeFavorite || !quantity || quantity < 1) return
+    await persistFavoriteUpdate(activeFavorite.id, (list) => ({
+      ...list,
+      items: list.items.map((entry) => entry.productId === item.productId
+        ? { ...entry, quantity }
+        : entry)
+    }))
+    setQuantities((current) => ({ ...current, [item.productId]: quantity }))
+  }
+
+  const removeFavoriteItem = async (productId: string) => {
+    if (!activeFavorite) return
+    await persistFavoriteUpdate(activeFavorite.id, (list) => ({
+      ...list,
+      items: list.items.filter((item) => item.productId !== productId)
+    }))
+  }
+
+  const addToFavorite = async (product: Product) => {
+    if (!activeFavorite) return
+    const quantity = quantities[product.id]
+    if (!quantity || quantity < 1) {
+      showToast('Please enter a valid quantity')
+      return
+    }
+
+    const item: CartItem = {
+      productId: product.id,
+      name: product.name,
+      unitType: product.unit_type,
+      quantity,
+      imagePath: product.image_path,
+      imageVersion: product.image_version
+    }
+    await persistFavoriteUpdate(activeFavorite.id, (list) => ({
+      ...list,
+      items: [...list.items.filter((entry) => entry.productId !== item.productId), item]
+        .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
+    }))
+    showToast(`${product.name} saved to ${activeFavorite.name}`)
+  }
+
+  const updateReviewItem = async (item: CartItem, quantity: number) => {
+    if (reviewMode === 'favorite') await updateFavoriteItem(item, quantity)
+    else await updateCartItem(item, quantity)
+  }
+
+  const removeReviewItem = async (productId: string) => {
+    if (reviewMode === 'favorite') await removeFavoriteItem(productId)
+    else await removeCartItem(productId)
+  }
+
   const deleteCurrentList = async () => {
     if (cart.length === 0) return
     if (!window.confirm('Delete all items from the current list?')) return
     await clearCart()
-    setToast('Current list deleted')
+    showToast('Current list deleted')
   }
 
   const createNewList = async () => {
     if (cart.length === 0) {
-      setToast('Add products before creating a new list')
+      showToast('Add products before creating a new list')
       return
     }
     if (!window.confirm('Save these items as a dated list and start a new empty list?')) return
@@ -177,21 +271,61 @@ function App() {
       items: cart.map((item) => ({ ...item }))
     })
     setCart([])
-    setReview(false)
-    setToast('List saved. A new empty list is ready.')
+    setReviewMode(null)
+    showToast('List saved. A new empty list is ready.')
+  }
+
+  const addCurrentListToFavorites = async () => {
+    if (cart.length === 0) return
+    const existing = await favoriteRepository.getAll()
+    const usedNumbers = new Set(
+      existing.map((list) => /^Favourite list (\d+)$/i.exec(list.name)?.[1]).filter(Boolean)
+    )
+    let number = 1
+    while (usedNumbers.has(String(number))) number += 1
+
+    const name = `Favourite list ${number}`
+    if (!window.confirm(`Save this as ${name}?`)) return
+
+    const list: FavoriteList = {
+      id: crypto.randomUUID(),
+      name,
+      createdAt: new Date().toISOString(),
+      items: cart.map((item) => ({ ...item }))
+    }
+    await favoriteRepository.put(list)
+    setFavoriteLists((current) => [...current, list].sort((a, b) => a.createdAt.localeCompare(b.createdAt)))
+    showToast(`${name} saved`)
+  }
+
+  const openFavoriteList = (list: FavoriteList) => {
+    setQuantities((current) => ({
+      ...current,
+      ...Object.fromEntries(list.items.map((item) => [item.productId, item.quantity]))
+    }))
+    setActiveFavoriteId(list.id)
+    setShowFavoriteLists(false)
+    setSearch('')
+  }
+
+  const deleteFavoriteList = async (list: FavoriteList) => {
+    if (!window.confirm(`Delete ${list.name} and all its saved products?`)) return
+    await favoriteRepository.remove(list.id)
+    setFavoriteLists((current) => current.filter((entry) => entry.id !== list.id))
+    showToast(`${list.name} deleted`)
   }
 
   const handleShare = async () => {
     try {
-      const result = await shareText(formatGroceryList(cart))
-      setToast(result === 'copied' ? 'List copied to clipboard' : result === 'cancelled' ? 'Sharing cancelled' : 'List shared')
+      const result = await shareText(formatGroceryList(reviewItems))
+      showToast(result === 'copied' ? 'List copied to clipboard' : result === 'cancelled' ? 'Sharing cancelled' : 'List shared')
     } catch {
-      setToast('Sharing is unavailable')
+      showToast('Sharing is unavailable')
     }
   }
 
   const handleWhatsAppShare = () => {
-    shareViaWhatsApp(formatGroceryList(cart))
+    shareViaWhatsApp(formatGroceryList(reviewItems))
   }
 
   if (loading) {
@@ -233,49 +367,98 @@ function App() {
     )
   }
 
-  if (review) {
+  if (reviewMode !== null) {
     return (
       <main className="mobile-shell review-screen">
         <header className="app-header review-header">
-          <button className="back-button" type="button" onClick={() => setReview(false)} aria-label="Back to catalogue">‹</button>
+          <button className="back-button" type="button" onClick={() => setReviewMode(null)} aria-label="Back to list">‹</button>
           <div>
-            <p className="eyebrow">Your list</p>
-            <h1>MY GROCERY LIST</h1>
+            <p className="eyebrow">{reviewMode === 'favorite' ? 'Favourite list' : 'Your list'}</p>
+            <h1>{reviewMode === 'favorite' ? activeFavorite?.name : 'MY GROCERY LIST'}</h1>
           </div>
           <span className={`status-dot ${online ? 'online' : 'offline'}`} title={online ? 'Online' : 'Offline'} />
         </header>
 
         <section className="review-content">
-          {cart.length === 0 ? (
+          {reviewItems.length === 0 ? (
             <div className="empty-state">
               <div className="brand-mark small">M</div>
               <h2>Your list is empty</h2>
               <p>Add products from the catalogue.</p>
-              <button className="secondary-button" onClick={() => setReview(false)}>Browse products</button>
+              <button className="secondary-button" onClick={() => setReviewMode(null)}>Browse products</button>
             </div>
           ) : (
             <>
               <div className="cart-list">
-                {cart.map((item) => (
+                {reviewItems.map((item) => (
                   <CartItemRow
                     key={item.productId}
                     item={item}
-                    onChange={(quantity) => updateCartItem(item, quantity)}
-                    onRemove={() => removeCartItem(item.productId)}
+                    onChange={(quantity) => updateReviewItem(item, quantity)}
+                    onRemove={() => removeReviewItem(item.productId)}
                   />
                 ))}
               </div>
               <div className="review-actions">
-                <button className="secondary-button review-back-button" type="button" onClick={() => setReview(false)}>Back / Edit List</button>
-                <button className="whatsapp-button" type="button" onClick={handleWhatsAppShare}>WhatsApp</button>
+                <button className="review-back-button" type="button" onClick={() => setReviewMode(null)}>Back / Edit List</button>
                 <button className="share-button" type="button" onClick={handleShare}>
                   <span aria-hidden="true">↗</span> Share
                 </button>
+                <button className="whatsapp-button" type="button" onClick={handleWhatsAppShare}>
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M20.2 11.8a8.2 8.2 0 0 1-12.1 7.2L3 20l1-4.9a8.2 8.2 0 1 1 16.2-3.3Z" />
+                    <path d="M8.2 7.7c-.2-.5-.5-.5-.8-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.1 1.1-1.1 2.6s1.1 3 1.3 3.2c.2.2 2.1 3.4 5.2 4.6 2.6 1 3.1.8 3.7.7.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1-.1-.3-.2-.7-.4l-2.1-1c-.3-.1-.5-.2-.7.2-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.4.1-.6.1-.1.3-.3.4-.5.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5Z" />
+                  </svg>
+                  WhatsApp
+                </button>
+                {reviewMode === 'cart' && (
+                  <button className="favorite-save-button" type="button" onClick={addCurrentListToFavorites}>
+                    <span aria-hidden="true">♥</span> Add to favourites
+                  </button>
+                )}
               </div>
             </>
           )}
         </section>
-        {toast && <button className="toast" onClick={() => setToast('')}>{toast}</button>}
+        {toast && <button className={`toast${toast.fading ? ' is-fading' : ''}`} onClick={() => setToast(null)} aria-live="polite" aria-atomic="true">{toast.message}</button>}
+      </main>
+    )
+  }
+
+  if (showFavoriteLists) {
+    return (
+      <main className="mobile-shell favorite-overview">
+        <header className="app-header favorite-overview-header">
+          <button className="back-button" type="button" onClick={() => setShowFavoriteLists(false)} aria-label="Back to products">‹</button>
+          <div>
+            <p className="eyebrow">Saved lists</p>
+            <h1>Favourites</h1>
+          </div>
+        </header>
+        <section className="favorite-list" aria-label="Favourite lists">
+          {favoriteLists.length === 0 ? (
+            <div className="empty-state compact">
+              <h2>No favourites yet</h2>
+              <p>Save a list from the confirm page to find it here.</p>
+            </div>
+          ) : favoriteLists.map((list) => (
+            <article className="favorite-list-card" key={list.id}>
+              <button className="favorite-list-open" type="button" onClick={() => openFavoriteList(list)}>
+                <strong>{list.name}</strong>
+                <span>{list.items.length} {list.items.length === 1 ? 'item' : 'items'}</span>
+              </button>
+              <button
+                className="favorite-list-delete"
+                type="button"
+                onClick={() => deleteFavoriteList(list)}
+                aria-label={`Delete ${list.name}`}
+              >
+                Delete
+              </button>
+            </article>
+          ))}
+        </section>
+        {toast && <button className={`toast${toast.fading ? ' is-fading' : ''}`} onClick={() => setToast(null)} aria-live="polite" aria-atomic="true">{toast.message}</button>}
       </main>
     )
   }
@@ -283,22 +466,53 @@ function App() {
   return (
     <main className="mobile-shell">
       <header className="app-header">
-        <div>
-          <p className="eyebrow">Welcome back</p>
-          <h1>My Grocery List</h1>
-        </div>
-        <div className="header-actions">
-          <button
-            className="new-list-button"
-            type="button"
-            onClick={createNewList}
-            aria-label="Create a new list from current items"
-            title="Save current items and start a new list"
-          >
-            +
-          </button>
-          <span className="header-action-placeholder" aria-hidden="true" />
-        </div>
+        {activeFavorite ? (
+          <>
+            <button
+              className="back-button"
+              type="button"
+              onClick={() => {
+                setActiveFavoriteId(null)
+                setShowFavoriteLists(true)
+              }}
+              aria-label="Back to favourite lists"
+            >
+              ‹
+            </button>
+            <div className="favorite-editor-heading">
+              <p className="eyebrow">Favourite list</p>
+              <h1>{activeFavorite.name}</h1>
+            </div>
+            <span className={`status-dot ${online ? 'online' : 'offline'}`} title={online ? 'Online' : 'Offline'} />
+          </>
+        ) : (
+          <>
+            <div>
+              <p className="eyebrow">Welcome back</p>
+              <h1>My Grocery List</h1>
+            </div>
+            <div className="header-actions">
+              <button
+                className="new-list-button"
+                type="button"
+                onClick={createNewList}
+                aria-label="Create a new list from current items"
+                title="Save current items and start a new list"
+              >
+                +
+              </button>
+              <button
+                className="favorites-button"
+                type="button"
+                onClick={() => setShowFavoriteLists(true)}
+                aria-label="Open favourite lists"
+                title="Favourite lists"
+              >
+                ♥
+              </button>
+            </div>
+          </>
+        )}
       </header>
 
       <div className="search-wrap">
@@ -313,7 +527,7 @@ function App() {
 
       <section className="product-list" aria-label="Grocery products">
         {visibleProducts.map((product) => {
-          const inCart = cart.find((item) => item.productId === product.id)
+          const currentItem = (activeFavorite?.items ?? cart).find((item) => item.productId === product.id)
           return (
             <article className="product-card" key={product.id}>
               <ProductImage
@@ -326,7 +540,7 @@ function App() {
               <div className="product-details">
                 <div className="product-title-row">
                   <h2>{product.name}</h2>
-                  {inCart && <span className="cart-status">In list</span>}
+                  {currentItem && <span className="cart-status">{activeFavorite ? 'In favourite' : 'In list'}</span>}
                 </div>
                 <label className="quantity-label">
                   <span>Quantity</span>
@@ -336,9 +550,27 @@ function App() {
                     onChange={(quantity) => setQuantities((current) => ({ ...current, [product.id]: quantity }))}
                   />
                 </label>
-                <button className="add-button" type="button" onClick={() => addToCart(product)}>
-                  {inCart ? 'Update list' : 'Add to Cart'}
-                </button>
+                {activeFavorite ? (
+                  <div className="favorite-product-actions">
+                    <button className="add-button" type="button" onClick={() => addToFavorite(product)}>
+                      {currentItem ? 'Update list' : 'Add to list'}
+                    </button>
+                    {currentItem && (
+                      <button
+                        className="favorite-product-delete"
+                        type="button"
+                        onClick={() => removeFavoriteItem(product.id)}
+                        aria-label={`Delete ${product.name} from ${activeFavorite.name}`}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <button className="add-button" type="button" onClick={() => addToCart(product)}>
+                    {currentItem ? 'Update list' : 'Add to Cart'}
+                  </button>
+                )}
               </div>
             </article>
           )
@@ -351,29 +583,31 @@ function App() {
         )}
       </section>
 
-      <div className="floating-bar">
+      <div className={`floating-bar${activeFavorite ? ' floating-bar-favorites' : ''}`}>
         <div className="floating-cart-summary">
-          <span>CART</span>
-          <strong>{cart.length} {cart.length === 1 ? 'ITEM' : 'ITEMS'}</strong>
+          <span>{activeFavorite ? 'FAVOURITE' : 'CART'}</span>
+          <strong>{(activeFavorite?.items ?? cart).length} {(activeFavorite?.items ?? cart).length === 1 ? 'ITEM' : 'ITEMS'}</strong>
         </div>
         <button
           className="floating-confirm"
           type="button"
-          disabled={cart.length === 0}
-          onClick={() => setReview(true)}
+          disabled={(activeFavorite?.items ?? cart).length === 0}
+          onClick={() => setReviewMode(activeFavorite ? 'favorite' : 'cart')}
         >
           Confirm <span aria-hidden="true">›</span>
         </button>
-        <button
-          className="floating-delete"
-          type="button"
-          disabled={cart.length === 0}
-          onClick={deleteCurrentList}
-        >
-          Delete
-        </button>
+        {!activeFavorite && (
+          <button
+            className="floating-delete"
+            type="button"
+            disabled={cart.length === 0}
+            onClick={deleteCurrentList}
+          >
+            Delete
+          </button>
+        )}
       </div>
-      {toast && <button className="toast" onClick={() => setToast('')}>{toast}</button>}
+      {toast && <button className={`toast${toast.fading ? ' is-fading' : ''}`} onClick={() => setToast(null)} aria-live="polite" aria-atomic="true">{toast.message}</button>}
     </main>
   )
 }

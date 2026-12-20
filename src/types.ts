@@ -27,3 +27,10 @@ export interface SavedList {
   createdAt: string
   items: CartItem[]
 }
+
+export interface FavoriteList {
+  id: string
+  name: string
+  createdAt: string
+  items: CartItem[]
+}
