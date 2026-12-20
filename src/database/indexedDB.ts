@@ -2,8 +2,8 @@ import Dexie, { type Table } from 'dexie'
 import type { CartItem, FavoriteList, Product, SavedList } from '../types'
 
 export interface SetupMeta {
-  key: 'initialized'
-  value: boolean
+  key: string
+  value: boolean | string
 }
 
 class GroceryDatabase extends Dexie {

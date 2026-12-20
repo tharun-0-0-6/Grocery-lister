@@ -5,9 +5,30 @@ function sortAlphabetically<T extends { name: string }>(items: T[]) {
   return items.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
 }
 
+function assertUniqueProductNames(products: Product[]) {
+  const names = new Set<string>()
+  for (const product of products) {
+    const normalizedName = product.name.trim().toLowerCase()
+    if (names.has(normalizedName)) {
+      throw new Error(`Duplicate product name: ${product.name.trim()}`)
+    }
+    names.add(normalizedName)
+  }
+}
+
+function assertUniqueFavoriteName(name: string, lists: FavoriteList[], exceptId?: string) {
+  const normalizedName = name.trim().toLowerCase()
+  if (lists.some((list) =>
+    list.id !== exceptId && list.name.trim().toLowerCase() === normalizedName
+  )) {
+    throw new Error('A favourite list with this name already exists.')
+  }
+}
+
 export const productRepository = {
   replaceAll: (products: Product[]) =>
     db.transaction('rw', db.products, async () => {
+      assertUniqueProductNames(products)
       await db.products.clear()
       await db.products.bulkPut(products)
     }),
@@ -33,12 +54,17 @@ export const savedListRepository = {
 
 export const favoriteRepository = {
   getAll: () => db.favorites.toArray(),
-  put: (list: FavoriteList) => db.favorites.put(list),
+  put: (list: FavoriteList) =>
+    db.transaction('rw', db.favorites, async () => {
+      assertUniqueFavoriteName(list.name, await db.favorites.toArray())
+      return db.favorites.put(list)
+    }),
   update: (id: string, update: (list: FavoriteList) => FavoriteList) =>
     db.transaction('rw', db.favorites, async () => {
       const current = await db.favorites.get(id)
       if (!current) throw new Error(`Favourite list ${id} could not be found.`)
       const updated = update(current)
+      assertUniqueFavoriteName(updated.name, await db.favorites.toArray(), id)
       await db.favorites.put(updated)
       return updated
     }),

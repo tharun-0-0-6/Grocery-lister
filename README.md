@@ -21,7 +21,9 @@ VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anonymous-key
 ```
 
-The `products.json` file in the project root is the catalogue source. Add entries to its `products` array; the app always displays them alphabetically by name. Each `image_file` must point to the exact file inside `public/images/`; the sync tool does not restrict its extension and uses the file's MIME type when known. The browser still needs to support the image format to display it. The sync tool uploads images into `products/` in the `grocery-images` bucket and writes the matching product rows to Supabase. The slash-prefixed `_example_not_synced` section documents supported values and is ignored by both the app and sync tool.
+The `products.json` file in the project root is the catalogue source. Add entries to its `products` array; the app always displays them alphabetically by name. Product names must be unique, ignoring case and surrounding whitespace; the sync tool rejects duplicates before uploading, and the app validates the downloaded catalogue. Supported units are `kg`, `litre`, `number`, and `rupee`; rupee quantities are selected from Rs.1–5, Rs.10, Rs.15, Rs.20, Rs.25, Rs.30, Rs.40, or Rs.50. Each `image_file` must point to the exact file inside `public/images/`; the sync tool does not restrict its extension and uses the file's MIME type when known. The browser still needs to support the image format to display it. The sync tool uploads images into `products/` in the `grocery-images` bucket and writes the matching product rows to Supabase. The slash-prefixed `_example_not_synced` section documents supported values and is ignored by both the app and sync tool.
+
+The database setup also creates a case-insensitive unique index for product names. For an existing Supabase project, run the `products_name_unique_idx` statement in `supabase/setup.sql` once in the SQL Editor after confirming there are no duplicate product names.
 
 To sync once:
 

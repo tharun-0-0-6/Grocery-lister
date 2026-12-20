@@ -52,7 +52,9 @@ export function QuantitySelector({ unitType, value, onChange }: Props) {
     >
       <option value="" disabled>Choose</option>
       {getQuantityOptions(unitType).map((option) => (
-        <option key={option} value={option}>{option} {unitType === 'litre' ? 'L' : 'kg'}</option>
+        <option key={option} value={option}>
+          {unitType === 'rupee' ? `Rs.${option}` : `${option} ${unitType === 'litre' ? 'L' : 'kg'}`}
+        </option>
       ))}
     </select>
   )

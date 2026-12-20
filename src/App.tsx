@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CartItem, FavoriteList, Product, UnitType } from './types'
 import { db } from './database/indexedDB'
 import { cartRepository, favoriteRepository, productRepository, savedListRepository } from './database/repositories'
-import { initializeCatalogue, isInitialized } from './services/initialDownloadService'
+import { initializeCatalogue, isInitialized, refreshCatalogueIfNeeded } from './services/initialDownloadService'
 import { shareText, shareViaWhatsApp } from './services/sharingService'
 import { formatGroceryList } from './utils/formatGroceryList'
 import { ProductImage } from './components/ProductImage'
@@ -28,6 +28,7 @@ function App() {
   const [online, setOnline] = useState(navigator.onLine)
   const [toast, setToast] = useState<{ id: number; message: string; fading: boolean } | null>(null)
   const toastSequence = useRef(0)
+  const catalogueRefreshRunning = useRef(false)
 
   const showToast = (message: string) => {
     setToast({ id: ++toastSequence.current, message, fading: false })
@@ -123,6 +124,22 @@ function App() {
       window.removeEventListener('offline', update)
     }
   }, [])
+
+  useEffect(() => {
+    if (loading || !online || !products.length || setupError || catalogueRefreshRunning.current) return
+    catalogueRefreshRunning.current = true
+    void refreshCatalogueIfNeeded()
+      .then(async (refreshed) => {
+        if (refreshed) await loadLocalData()
+      })
+      .catch((error) => {
+        console.error('Could not refresh the product catalogue:', error)
+        showToast(error instanceof Error ? error.message : 'Could not refresh the product catalogue.')
+      })
+      .finally(() => {
+        catalogueRefreshRunning.current = false
+      })
+  }, [loading, online, products.length, setupError])
 
   const toastId = toast?.id
 
@@ -297,7 +314,7 @@ function App() {
     if (cart.length === 0) return
     const existing = await favoriteRepository.getAll()
     const usedNumbers = new Set(
-      existing.map((list) => /^Favourite list (\d+)$/i.exec(list.name)?.[1]).filter(Boolean)
+      existing.map((list) => /^Favourite list (\d+)$/i.exec(list.name.trim())?.[1]).filter(Boolean)
     )
     let number = 1
     while (usedNumbers.has(String(number))) number += 1

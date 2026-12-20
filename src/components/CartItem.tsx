@@ -20,7 +20,7 @@ export function CartItem({ item, onChange, onRemove }: Props) {
       />
       <div className="cart-item-name">
         <strong>{item.name}</strong>
-        <span>{item.unitType === 'number' ? 'Pieces' : item.unitType === 'litre' ? 'Litres' : 'Kilograms'}</span>
+        <span>{item.unitType === 'number' ? 'Pieces' : item.unitType === 'litre' ? 'Litres' : item.unitType === 'rupee' ? 'Rupees' : 'Kilograms'}</span>
       </div>
       <QuantitySelector unitType={item.unitType} value={item.quantity} onChange={onChange} />
       <button className="remove-button" type="button" onClick={onRemove} aria-label={`Remove ${item.name}`}>

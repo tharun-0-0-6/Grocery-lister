@@ -1,4 +1,4 @@
-export type UnitType = 'kg' | 'litre' | 'number'
+export type UnitType = 'kg' | 'litre' | 'number' | 'rupee'
 
 export interface Product {
   id: string

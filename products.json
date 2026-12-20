@@ -3,7 +3,7 @@
     "id": ["/rice", "/milk/", "/eggs"],
     "name": ["/any product name", "/example: Banana"],
     "image_file": ["/public/images/banana.<any-extension>"],
-    "unit_type": ["/kg", "/litre", "/number"],
+    "unit_type": ["/kg", "/litre", "/number", "/rupee"],
     "category": ["/any category name", "/null", "/omit this key"]
   },
 
@@ -30,6 +30,13 @@
       "image_file": "public/images/eggs.jpg",
       "unit_type": "number",
       "category": "Dairy"
+    },
+    {
+      "id": "coriander",
+      "name": "Coriander",
+      "image_file": "public/images/coriander.svg",
+      "unit_type": "rupee",
+      "category": "Herbs"
     },
     {
       "id": "sugar",

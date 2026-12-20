@@ -8,7 +8,7 @@ import mime from 'mime-types'
 const root = process.cwd()
 const cataloguePath = path.join(root, 'products.json')
 const publicImagesPath = path.join(root, 'public', 'images')
-const allowedUnits = new Set(['kg', 'litre', 'number'])
+const allowedUnits = new Set(['kg', 'litre', 'number', 'rupee'])
 async function loadSyncEnvironment() {
   try {
     const contents = await readFile(path.join(root, '.env.sync'), 'utf8')
@@ -33,7 +33,7 @@ function validateProduct(product, index) {
     throw new Error(`${label}.name is required`)
   }
   if (!allowedUnits.has(product.unit_type)) {
-    throw new Error(`${label}.unit_type must be kg, litre, or number`)
+    throw new Error(`${label}.unit_type must be kg, litre, number, or rupee`)
   }
   if (product.category !== undefined && product.category !== null && typeof product.category !== 'string') {
     throw new Error(`${label}.category must be a string or null`)
@@ -58,9 +58,13 @@ async function readCatalogue() {
 
   const products = json.products.map(validateProduct)
   const ids = new Set()
+  const names = new Set()
   for (const product of products) {
     if (ids.has(product.id)) throw new Error(`Duplicate product id: ${product.id}`)
     ids.add(product.id)
+    const normalizedName = product.name.trim().toLowerCase()
+    if (names.has(normalizedName)) throw new Error(`Duplicate product name: ${product.name.trim()}`)
+    names.add(normalizedName)
   }
   return products
 }
