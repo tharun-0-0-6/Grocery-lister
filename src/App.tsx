@@ -351,14 +351,18 @@ function App() {
         )}
       </section>
 
-      <div className="floating-actions">
+      <div className="floating-bar">
+        <div className="floating-cart-summary">
+          <span>CART</span>
+          <strong>{cart.length} {cart.length === 1 ? 'ITEM' : 'ITEMS'}</strong>
+        </div>
         <button
           className="floating-confirm"
           type="button"
           disabled={cart.length === 0}
           onClick={() => setReview(true)}
         >
-          Confirm <span>{cart.length}</span>
+          Confirm <span aria-hidden="true">›</span>
         </button>
         <button
           className="floating-delete"

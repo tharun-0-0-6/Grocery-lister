@@ -81,7 +81,7 @@ button { cursor: pointer; }
 .product-card {
   min-height: 154px;
   display: grid;
-  grid-template-columns: 122px 1fr;
+  grid-template-columns: 98px 1fr;
   gap: 14px;
   align-items: stretch;
   padding: 10px;
@@ -91,8 +91,9 @@ button { cursor: pointer; }
   box-shadow: 0 8px 22px rgba(45, 74, 56, 0.07);
 }
 .product-image {
-  width: 122px;
-  height: 134px;
+  width: 98px;
+  height: 107px;
+  align-self: center;
   object-fit: cover;
   border-radius: 14px;
   background: #eef2ef;
@@ -127,35 +128,51 @@ button { cursor: pointer; }
 }
 .add-button:active { transform: translateY(1px); background: #285c40; }
 
-.floating-actions {
+.floating-bar {
   position: fixed;
   z-index: 20;
-  right: max(calc((100vw - 430px) / 2 + 20px), 20px);
-  bottom: calc(18px + env(safe-area-inset-bottom));
+  left: 50%;
+  bottom: 0;
+  width: min(100vw, 430px);
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  border-radius: 18px 18px 0 0;
+  background: #2f6c4b;
+  box-shadow: 0 -4px 16px rgba(31, 57, 40, 0.12);
 }
+.floating-cart-summary {
+  min-width: 62px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: #fff;
+}
+.floating-cart-summary span { font-size: 10px; font-weight: 800; letter-spacing: 1px; opacity: .8; }
+.floating-cart-summary strong { font-size: 13px; white-space: nowrap; }
 .floating-confirm, .floating-delete {
-  height: 58px;
+  height: 48px;
   display: flex;
   align-items: center;
   justify-content: center;
   border: 0;
-  border-radius: 18px;
-  color: #fff;
+  border-radius: 14px;
   font-weight: 800;
 }
 .floating-confirm {
-  min-width: 136px;
-  gap: 10px;
-  background: #ef8e62;
-  font-size: 17px;
-  box-shadow: 0 12px 28px rgba(191, 103, 66, 0.32);
+  min-width: 0;
+  flex: 1;
+  gap: 8px;
+  padding: 0 12px;
+  background: #fff;
+  color: #2f6c4b;
+  font-size: 16px;
 }
-.floating-confirm span { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.22); font-size: 13px; }
-.floating-confirm:disabled { background: #bbc6bf; box-shadow: none; cursor: default; }
-.floating-delete { min-width: 88px; padding: 0 16px; background: #c83f43; font-size: 15px; }
+.floating-confirm span { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: #edf4ef; font-size: 22px; line-height: 20px; }
+.floating-confirm:disabled { background: #e6ece8; color: #85948b; cursor: default; }
+.floating-delete { min-width: 72px; padding: 0 14px; background: #c83f43; color: #fff; font-size: 14px; }
 .floating-delete:disabled { background: #d7b8b8; cursor: default; }
 
 .setup-screen { min-height: 100dvh; display: grid; place-items: center; background: #f8faf8; padding: 24px; }
