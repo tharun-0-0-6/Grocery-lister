@@ -38,21 +38,28 @@ button { cursor: pointer; }
 .app-header h1 { margin: 2px 0 0; font-size: 26px; line-height: 1.1; letter-spacing: -0.5px; }
 .eyebrow { margin: 0; color: #7a887f; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.1px; }
 
-.network-status {
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: #df8a67; }
+.status-dot.online { background: #65b78a; }
+.status-dot.offline { background: #df8a67; }
+
+.header-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 9px;
-  border-radius: 999px;
-  background: #edf1ee;
-  color: #66736b;
-  font-size: 12px;
-  font-weight: 700;
+  gap: 8px;
 }
-.network-status span, .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #df8a67; }
-.network-status.online span, .status-dot.online { background: #65b78a; }
-.network-status.offline span, .status-dot.offline { background: #df8a67; }
+.new-list-button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 14px;
+  background: #2f6c4b;
+  color: #fff;
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1;
+  box-shadow: 0 6px 14px rgba(47, 108, 75, 0.16);
+}
+.header-action-placeholder { width: 44px; height: 44px; }
 
 .search-wrap {
   height: 50px;
@@ -120,27 +127,36 @@ button { cursor: pointer; }
 }
 .add-button:active { transform: translateY(1px); background: #285c40; }
 
-.floating-confirm {
+.floating-actions {
   position: fixed;
   z-index: 20;
   right: max(calc((100vw - 430px) / 2 + 20px), 20px);
   bottom: calc(18px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.floating-confirm, .floating-delete {
   height: 58px;
-  min-width: 136px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
   border: 0;
   border-radius: 18px;
-  background: #ef8e62;
   color: #fff;
-  font-size: 17px;
   font-weight: 800;
+}
+.floating-confirm {
+  min-width: 136px;
+  gap: 10px;
+  background: #ef8e62;
+  font-size: 17px;
   box-shadow: 0 12px 28px rgba(191, 103, 66, 0.32);
 }
 .floating-confirm span { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.22); font-size: 13px; }
 .floating-confirm:disabled { background: #bbc6bf; box-shadow: none; cursor: default; }
+.floating-delete { min-width: 88px; padding: 0 16px; background: #c83f43; font-size: 15px; }
+.floating-delete:disabled { background: #d7b8b8; cursor: default; }
 
 .setup-screen { min-height: 100dvh; display: grid; place-items: center; background: #f8faf8; padding: 24px; }
 .setup-card { width: min(330px, 100%); text-align: center; }
@@ -183,7 +199,6 @@ button { cursor: pointer; }
 .cart-item-name span { color: #89968e; font-size: 11px; }
 .cart-item .quantity-select, .cart-item .quantity-number { width: 102px; height: 40px; }
 .remove-button { grid-column: 2; justify-self: start; align-self: end; border: 0; background: transparent; color: #bd6d54; padding: 0; font-size: 12px; font-weight: 800; }
-.clear-button { display: block; margin: 14px auto 20px; border: 0; background: transparent; color: #a16552; font-size: 13px; font-weight: 800; }
 .review-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .review-actions button { width: 100%; }
 .share-button { display: flex; align-items: center; justify-content: center; gap: 8px; }

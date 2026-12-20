@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie'
-import type { CartItem, Product } from '../types'
+import type { CartItem, Product, SavedList } from '../types'
 
 export interface SetupMeta {
   key: 'initialized'
@@ -10,6 +10,7 @@ class GroceryDatabase extends Dexie {
   products!: Table<Product, string>
   cart!: Table<CartItem, string>
   meta!: Table<SetupMeta, string>
+  lists!: Table<SavedList, string>
 
   constructor() {
     super('moms-grocery-list')
@@ -22,6 +23,12 @@ class GroceryDatabase extends Dexie {
       products: 'id, name, unit_type, is_active',
       cart: 'productId',
       meta: 'key'
+    })
+    this.version(3).stores({
+      products: 'id, name, unit_type, is_active',
+      cart: 'productId',
+      meta: 'key',
+      lists: 'id, createdAt'
     })
   }
 }

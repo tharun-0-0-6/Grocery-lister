@@ -14,7 +14,7 @@ export async function fetchInitialProducts(): Promise<Product[]> {
     .select('id,name,image_path,unit_type,category,is_active,image_version,created_at,updated_at')
     .eq('is_active', true)
     .order('name', { ascending: true })
-  if (error) throw error
+  if (error) throw new Error(`Could not load products from Supabase: ${error.message}`)
   return (data ?? []) as Product[]
 }
 

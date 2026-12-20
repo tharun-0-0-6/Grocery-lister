@@ -3,18 +3,12 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { createClient } from '@supabase/supabase-js'
 import { watch } from 'chokidar'
+import mime from 'mime-types'
 
 const root = process.cwd()
 const cataloguePath = path.join(root, 'products.json')
 const publicImagesPath = path.join(root, 'public', 'images')
 const allowedUnits = new Set(['kg', 'litre', 'number'])
-const mimeTypes = {
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.png': 'image/png',
-  '.webp': 'image/webp'
-}
-
 async function loadSyncEnvironment() {
   try {
     const contents = await readFile(path.join(root, '.env.sync'), 'utf8')
@@ -53,12 +47,7 @@ function validateProduct(product, index) {
   if (relativePath.startsWith('..') || path.isAbsolute(relativePath)) {
     throw new Error(`${label}.image_file must stay inside public/images/`)
   }
-  const extension = path.extname(imagePath).toLowerCase()
-  if (!mimeTypes[extension]) {
-    throw new Error(`${label}.image_file must be a JPG, PNG, or WebP image`)
-  }
-
-  return { ...product, imagePath, extension }
+  return { ...product, imagePath, extension: path.extname(imagePath).toLowerCase() }
 }
 
 async function readCatalogue() {
@@ -87,7 +76,7 @@ async function syncProducts(client, bucketName) {
     const { error: uploadError } = await client.storage
       .from(bucketName)
       .upload(imagePath, imageBytes, {
-        contentType: mimeTypes[product.extension],
+        contentType: mime.lookup(product.imagePath) || 'application/octet-stream',
         upsert: true
       })
     if (uploadError) throw new Error(`Image upload failed for ${product.id}: ${uploadError.message}`)
@@ -137,6 +126,17 @@ const bucketName = process.env.SUPABASE_BUCKET || 'grocery-images'
 
 if (!supabaseUrl || !serviceRoleKey) {
   throw new Error('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env.sync before syncing.')
+}
+
+let parsedSupabaseUrl
+try {
+  parsedSupabaseUrl = new URL(supabaseUrl)
+} catch {
+  throw new Error('SUPABASE_URL must be a valid Supabase project URL.')
+}
+
+if (parsedSupabaseUrl.pathname !== '/') {
+  throw new Error('SUPABASE_URL must be the project base URL without /rest/v1, /auth/v1, or other API paths.')
 }
 
 const supabase = createClient(supabaseUrl, serviceRoleKey)

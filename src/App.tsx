@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { CartItem, Product, UnitType } from './types'
 import { db } from './database/indexedDB'
-import { cartRepository, productRepository } from './database/repositories'
+import { cartRepository, productRepository, savedListRepository } from './database/repositories'
 import { initializeCatalogue, isInitialized } from './services/initialDownloadService'
 import { shareText } from './services/sharingService'
 import { formatGroceryList } from './utils/formatGroceryList'
@@ -155,6 +155,32 @@ function App() {
     setCart([])
   }
 
+  const deleteCurrentList = async () => {
+    if (cart.length === 0) return
+    if (!window.confirm('Delete all items from the current list?')) return
+    await clearCart()
+    setToast('Current list deleted')
+  }
+
+  const createNewList = async () => {
+    if (cart.length === 0) {
+      setToast('Add products before creating a new list')
+      return
+    }
+    if (!window.confirm('Save these items as a dated list and start a new empty list?')) return
+
+    const now = new Date()
+    await savedListRepository.saveAndClearCurrent({
+      id: crypto.randomUUID(),
+      name: `Grocery list - ${now.toLocaleString()}`,
+      createdAt: now.toISOString(),
+      items: cart.map((item) => ({ ...item }))
+    })
+    setCart([])
+    setReview(false)
+    setToast('List saved. A new empty list is ready.')
+  }
+
   const handleShare = async () => {
     try {
       const result = await shareText(formatGroceryList(cart))
@@ -235,9 +261,6 @@ function App() {
                   />
                 ))}
               </div>
-              {cart.length > 0 && (
-                <button className="clear-button" type="button" onClick={clearCart}>Clear entire list</button>
-              )}
               <div className="review-actions">
                 <button className="secondary-button" type="button" onClick={() => setReview(false)}>Back / Edit List</button>
                 <button className="share-button" type="button" onClick={handleShare}>
@@ -259,9 +282,17 @@ function App() {
           <p className="eyebrow">Welcome back</p>
           <h1>My Grocery List</h1>
         </div>
-        <div className={`network-status ${online ? 'online' : 'offline'}`}>
-          <span />
-          {online ? 'Online' : 'Offline'}
+        <div className="header-actions">
+          <button
+            className="new-list-button"
+            type="button"
+            onClick={createNewList}
+            aria-label="Create a new list from current items"
+            title="Save current items and start a new list"
+          >
+            +
+          </button>
+          <span className="header-action-placeholder" aria-hidden="true" />
         </div>
       </header>
 
@@ -315,14 +346,24 @@ function App() {
         )}
       </section>
 
-      <button
-        className="floating-confirm"
-        type="button"
-        disabled={cart.length === 0}
-        onClick={() => setReview(true)}
-      >
-        Confirm <span>{cart.length}</span>
-      </button>
+      <div className="floating-actions">
+        <button
+          className="floating-confirm"
+          type="button"
+          disabled={cart.length === 0}
+          onClick={() => setReview(true)}
+        >
+          Confirm <span>{cart.length}</span>
+        </button>
+        <button
+          className="floating-delete"
+          type="button"
+          disabled={cart.length === 0}
+          onClick={deleteCurrentList}
+        >
+          Delete
+        </button>
+      </div>
       {toast && <button className="toast" onClick={() => setToast('')}>{toast}</button>}
     </main>
   )

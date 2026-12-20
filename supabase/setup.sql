@@ -15,11 +15,11 @@ create index if not exists products_active_name_idx
 
 insert into public.products (id, name, image_path, unit_type, category, is_active, image_version)
 values
-  ('rice', 'Rice', 'products/rice.webp', 'kg', 'Staples', true, '1'),
-  ('milk', 'Milk', 'products/milk.webp', 'litre', 'Dairy', true, '1'),
-  ('eggs', 'Eggs', 'products/eggs.webp', 'number', 'Dairy', true, '1'),
-  ('sugar', 'Sugar', 'products/sugar.webp', 'kg', 'Staples', true, '1'),
-  ('oil', 'Cooking Oil', 'products/oil.webp', 'litre', 'Cooking', true, '1')
+  ('rice', 'Rice', 'products/rice.jpg', 'kg', 'Staples', true, '1'),
+  ('milk', 'Milk', 'products/milk.jpg', 'litre', 'Dairy', true, '1'),
+  ('eggs', 'Eggs', 'products/eggs.jpg', 'number', 'Dairy', true, '1'),
+  ('sugar', 'Sugar', 'products/sugar.jpg', 'kg', 'Staples', true, '1'),
+  ('oil', 'Cooking Oil', 'products/oil.jpg', 'litre', 'Cooking', true, '1')
 on conflict (id) do update set
   name = excluded.name,
   image_path = excluded.image_path,
@@ -30,6 +30,9 @@ on conflict (id) do update set
   updated_at = now();
 
 alter table public.products enable row level security;
+
+grant select on table public.products to anon;
+grant select, insert, update on table public.products to service_role;
 
 create policy "Anyone can read active products"
   on public.products for select

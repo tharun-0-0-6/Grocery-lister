@@ -20,3 +20,10 @@ export interface CartItem {
   imagePath: string
   imageVersion: string
 }
+
+export interface SavedList {
+  id: string
+  name: string
+  createdAt: string
+  items: CartItem[]
+}

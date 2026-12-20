@@ -2,12 +2,7 @@
   "_example_not_synced": {
     "id": ["/rice", "/milk/", "/eggs"],
     "name": ["/any product name", "/example: Banana"],
-    "image_file": [
-      "/public/images/banana.jpg",
-      "/public/images/banana.jpeg",
-      "/public/images/banana.png",
-      "/public/images/banana.webp"
-    ],
+    "image_file": ["/public/images/banana.<any-extension>"],
     "unit_type": ["/kg", "/litre", "/number"],
     "category": ["/any category name", "/null", "/omit this key"]
   },

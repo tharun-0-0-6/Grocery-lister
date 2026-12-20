@@ -1,5 +1,5 @@
 import { db } from './indexedDB'
-import type { CartItem, Product } from '../types'
+import type { CartItem, Product, SavedList } from '../types'
 
 function sortAlphabetically<T extends { name: string }>(items: T[]) {
   return items.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
@@ -21,4 +21,12 @@ export const cartRepository = {
   put: (item: CartItem) => db.cart.put(item),
   remove: (productId: string) => db.cart.delete(productId),
   clear: () => db.cart.clear()
+}
+
+export const savedListRepository = {
+  saveAndClearCurrent: (list: SavedList) =>
+    db.transaction('rw', db.lists, db.cart, async () => {
+      await db.lists.put(list)
+      await db.cart.clear()
+    })
 }
