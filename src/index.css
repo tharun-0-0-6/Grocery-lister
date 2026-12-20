@@ -75,6 +75,16 @@ button { cursor: pointer; }
 }
 .favorite-editor-heading { flex: 1; min-width: 0; }
 .favorite-editor-heading h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.favorite-rename-trigger {
+  min-height: 40px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 12px;
+  background: #2f6c4b;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+}
 
 .search-wrap {
   height: 50px;
@@ -91,6 +101,24 @@ button { cursor: pointer; }
 }
 .search-wrap input { width: 100%; border: 0; outline: 0; color: #25362b; background: transparent; font-size: 16px; }
 .search-wrap input::placeholder { color: #9aa69f; }
+.favorite-products-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 20px 12px;
+}
+.favorite-products-toggle > span { color: #7d8b82; font-size: 11px; text-align: right; }
+.favorite-products-toggle-button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: #edf7f1;
+  color: #2f6c4b;
+  font-size: 13px;
+  font-weight: 800;
+}
 
 .product-list { display: grid; gap: 12px; padding: 0 20px 24px; }
 .product-card {
@@ -267,15 +295,6 @@ button { cursor: pointer; }
   color: #fff;
   font-weight: 800;
 }
-.whatsapp-button svg { width: 21px; height: 21px; flex: none; }
-.whatsapp-button svg path:first-child {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.whatsapp-button svg path:last-child { fill: currentColor; }
 .share-button { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .share-button span { font-size: 20px; }
 .favorite-save-button {
@@ -283,11 +302,12 @@ button { cursor: pointer; }
   min-height: 48px;
   border: 0;
   border-radius: 14px;
-  background: #edf7f1;
-  color: #2f6c4b;
+  background: #2f6c4b;
+  color: #fff;
   font-weight: 800;
+  box-shadow: 0 6px 14px rgba(47, 108, 75, 0.16);
 }
-.favorite-save-button span { margin-right: 7px; }
+.favorite-save-button span { margin-right: 7px; color: #fff; }
 .favorite-overview { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
 .favorite-overview-header { justify-content: flex-start; gap: 12px; }
 .favorite-list { display: grid; gap: 12px; padding: 12px 20px; }
@@ -316,6 +336,17 @@ button { cursor: pointer; }
 }
 .favorite-list-open strong { font-size: 16px; }
 .favorite-list-open span { color: #7d8b82; font-size: 12px; }
+.favorite-list-actions { display: flex; align-items: center; gap: 6px; }
+.favorite-list-rename {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: #2f6c4b;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
 .favorite-list-delete {
   min-height: 40px;
   padding: 0 12px;
@@ -330,6 +361,46 @@ button { cursor: pointer; }
 .empty-state h2 { margin: 14px 0 4px; }
 .empty-state p { margin: 0 0 18px; color: #7d8b82; }
 .empty-state.compact { min-height: 220px; }
+.dialog-backdrop {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(24, 38, 29, 0.42);
+}
+.rename-dialog {
+  width: min(360px, 100%);
+  padding: 22px;
+  border: 1px solid #edf1ee;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 20px 60px rgba(20, 35, 25, 0.24);
+}
+.rename-dialog h2 { margin: 0 0 18px; font-size: 20px; }
+.rename-dialog form { display: grid; gap: 14px; }
+.rename-dialog input {
+  width: 100%;
+  height: 48px;
+  padding: 0 13px;
+  border: 1px solid #dce5de;
+  border-radius: 12px;
+  outline: none;
+  background: #fafcfb;
+  color: #26382d;
+}
+.rename-dialog input:focus { border-color: #2f6c4b; box-shadow: 0 0 0 3px rgba(47, 108, 75, 0.12); }
+.rename-error { margin: -6px 0 0; color: #b83135; font-size: 12px; }
+.rename-dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rename-dialog-actions button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  font-weight: 800;
+}
+.rename-cancel-button { background: #edf1ee; color: #34463a; }
+.rename-confirm-button { background: #2f6c4b; color: #fff; }
 .toast {
   position: fixed;
   z-index: 30;

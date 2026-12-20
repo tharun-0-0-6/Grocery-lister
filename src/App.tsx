@@ -18,6 +18,10 @@ function App() {
   const [favoriteLists, setFavoriteLists] = useState<FavoriteList[]>([])
   const [activeFavoriteId, setActiveFavoriteId] = useState<string | null>(null)
   const [showFavoriteLists, setShowFavoriteLists] = useState(false)
+  const [addingFavoriteProducts, setAddingFavoriteProducts] = useState(false)
+  const [renamingFavoriteId, setRenamingFavoriteId] = useState<string | null>(null)
+  const [favoriteNameDraft, setFavoriteNameDraft] = useState('')
+  const [renameError, setRenameError] = useState('')
   const [quantities, setQuantities] = useState<Record<string, number>>({})
   const [search, setSearch] = useState('')
   const [reviewMode, setReviewMode] = useState<'cart' | 'favorite' | null>(null)
@@ -144,6 +148,20 @@ function App() {
   }, [products, search])
 
   const activeFavorite = favoriteLists.find((list) => list.id === activeFavoriteId) ?? null
+  const renamingFavorite = favoriteLists.find((list) => list.id === renamingFavoriteId) ?? null
+  const favoriteProducts = activeFavorite?.items
+    .map((item) => products.find((product) => product.id === item.productId) ?? ({
+      id: item.productId,
+      name: item.name,
+      image_path: item.imagePath,
+      unit_type: item.unitType,
+      is_active: true,
+      image_version: item.imageVersion
+    }))
+    .filter((product) => product.name.toLowerCase().includes(search.trim().toLowerCase()))
+  const displayedProducts = activeFavorite && !addingFavoriteProducts
+    ? favoriteProducts ?? []
+    : visibleProducts
   const reviewItems = reviewMode === 'favorite' ? activeFavorite?.items ?? [] : cart
 
   const addToCart = async (product: Product) => {
@@ -305,7 +323,37 @@ function App() {
     }))
     setActiveFavoriteId(list.id)
     setShowFavoriteLists(false)
+    setAddingFavoriteProducts(false)
     setSearch('')
+  }
+
+  const startFavoriteRename = (list: FavoriteList) => {
+    setRenamingFavoriteId(list.id)
+    setFavoriteNameDraft('')
+    setRenameError('')
+  }
+
+  const closeFavoriteRename = () => {
+    setRenamingFavoriteId(null)
+    setFavoriteNameDraft('')
+    setRenameError('')
+  }
+
+  const confirmFavoriteRename = async () => {
+    const name = favoriteNameDraft.trim()
+    if (!name) {
+      setRenameError('Enter a name for this list.')
+      return
+    }
+
+    if (!renamingFavoriteId) return
+    try {
+      await persistFavoriteUpdate(renamingFavoriteId, (list) => ({ ...list, name }))
+      closeFavoriteRename()
+      showToast(`Favourite renamed to ${name}`)
+    } catch (error) {
+      setRenameError(error instanceof Error ? error.message : 'The favourite list could not be renamed.')
+    }
   }
 
   const deleteFavoriteList = async (list: FavoriteList) => {
@@ -327,6 +375,41 @@ function App() {
   const handleWhatsAppShare = () => {
     shareViaWhatsApp(formatGroceryList(reviewItems))
   }
+
+  const renameDialog = renamingFavorite && (
+    <div
+      className="dialog-backdrop"
+      role="presentation"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) closeFavoriteRename()
+      }}
+    >
+      <section className="rename-dialog" role="dialog" aria-modal="true" aria-labelledby="rename-favorite-title">
+        <h2 id="rename-favorite-title">Rename favourite list</h2>
+        <form onSubmit={(event) => {
+          event.preventDefault()
+          void confirmFavoriteRename()
+        }}>
+          <input
+            autoFocus
+            value={favoriteNameDraft}
+            onChange={(event) => {
+              setFavoriteNameDraft(event.target.value)
+              setRenameError('')
+            }}
+            placeholder="Enter new name"
+            aria-label="Enter new name"
+            aria-describedby={renameError ? 'rename-favorite-error' : undefined}
+          />
+          {renameError && <p className="rename-error" id="rename-favorite-error">{renameError}</p>}
+          <div className="rename-dialog-actions">
+            <button type="button" className="rename-cancel-button" onClick={closeFavoriteRename}>Cancel</button>
+            <button type="submit" className="rename-confirm-button">Confirm</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  )
 
   if (loading) {
     return (
@@ -404,13 +487,7 @@ function App() {
                 <button className="share-button" type="button" onClick={handleShare}>
                   <span aria-hidden="true">↗</span> Share
                 </button>
-                <button className="whatsapp-button" type="button" onClick={handleWhatsAppShare}>
-                  <svg aria-hidden="true" viewBox="0 0 24 24">
-                    <path d="M20.2 11.8a8.2 8.2 0 0 1-12.1 7.2L3 20l1-4.9a8.2 8.2 0 1 1 16.2-3.3Z" />
-                    <path d="M8.2 7.7c-.2-.5-.5-.5-.8-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.1 1.1-1.1 2.6s1.1 3 1.3 3.2c.2.2 2.1 3.4 5.2 4.6 2.6 1 3.1.8 3.7.7.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1-.1-.3-.2-.7-.4l-2.1-1c-.3-.1-.5-.2-.7.2-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.4.1-.6.1-.1.3-.3.4-.5.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5Z" />
-                  </svg>
-                  WhatsApp
-                </button>
+                <button className="whatsapp-button" type="button" onClick={handleWhatsAppShare}>WhatsApp</button>
                 {reviewMode === 'cart' && (
                   <button className="favorite-save-button" type="button" onClick={addCurrentListToFavorites}>
                     <span aria-hidden="true">♥</span> Add to favourites
@@ -447,18 +524,22 @@ function App() {
                 <strong>{list.name}</strong>
                 <span>{list.items.length} {list.items.length === 1 ? 'item' : 'items'}</span>
               </button>
-              <button
-                className="favorite-list-delete"
-                type="button"
-                onClick={() => deleteFavoriteList(list)}
-                aria-label={`Delete ${list.name}`}
-              >
-                Delete
-              </button>
+              <div className="favorite-list-actions">
+                <button className="favorite-list-rename" type="button" onClick={() => startFavoriteRename(list)}>Rename</button>
+                <button
+                  className="favorite-list-delete"
+                  type="button"
+                  onClick={() => deleteFavoriteList(list)}
+                  aria-label={`Delete ${list.name}`}
+                >
+                  Delete
+                </button>
+              </div>
             </article>
           ))}
         </section>
         {toast && <button className={`toast${toast.fading ? ' is-fading' : ''}`} onClick={() => setToast(null)} aria-live="polite" aria-atomic="true">{toast.message}</button>}
+        {renameDialog}
       </main>
     )
   }
@@ -474,6 +555,7 @@ function App() {
               onClick={() => {
                 setActiveFavoriteId(null)
                 setShowFavoriteLists(true)
+                setAddingFavoriteProducts(false)
               }}
               aria-label="Back to favourite lists"
             >
@@ -483,7 +565,13 @@ function App() {
               <p className="eyebrow">Favourite list</p>
               <h1>{activeFavorite.name}</h1>
             </div>
-            <span className={`status-dot ${online ? 'online' : 'offline'}`} title={online ? 'Online' : 'Offline'} />
+            <button
+              className="favorite-rename-trigger"
+              type="button"
+              onClick={() => startFavoriteRename(activeFavorite)}
+            >
+              Rename
+            </button>
           </>
         ) : (
           <>
@@ -525,8 +613,24 @@ function App() {
         />
       </div>
 
+      {activeFavorite && (
+        <div className="favorite-products-toggle">
+          <button
+            type="button"
+            className="favorite-products-toggle-button"
+            onClick={() => {
+              setAddingFavoriteProducts((current) => !current)
+              setSearch('')
+            }}
+          >
+            {addingFavoriteProducts ? 'Done adding products' : '+ Add products'}
+          </button>
+          {addingFavoriteProducts && <span>Choose products to add to this favourite.</span>}
+        </div>
+      )}
+
       <section className="product-list" aria-label="Grocery products">
-        {visibleProducts.map((product) => {
+        {displayedProducts.map((product) => {
           const currentItem = (activeFavorite?.items ?? cart).find((item) => item.productId === product.id)
           return (
             <article className="product-card" key={product.id}>
@@ -575,10 +679,29 @@ function App() {
             </article>
           )
         })}
-        {visibleProducts.length === 0 && (
+        {displayedProducts.length === 0 && (
           <div className="empty-state compact">
-            <h2>No groceries found</h2>
-            <p>Try another search.</p>
+            {activeFavorite && !addingFavoriteProducts && activeFavorite.items.length === 0 ? (
+              <>
+                <h2>No products in this favourite</h2>
+                <p>Add products to start building this list.</p>
+                <button
+                  className="favorite-products-toggle-button"
+                  type="button"
+                  onClick={() => {
+                    setAddingFavoriteProducts(true)
+                    setSearch('')
+                  }}
+                >
+                  + Add products
+                </button>
+              </>
+            ) : (
+              <>
+                <h2>No groceries found</h2>
+                <p>Try another search.</p>
+              </>
+            )}
           </div>
         )}
       </section>
@@ -608,6 +731,7 @@ function App() {
         )}
       </div>
       {toast && <button className={`toast${toast.fading ? ' is-fading' : ''}`} onClick={() => setToast(null)} aria-live="polite" aria-atomic="true">{toast.message}</button>}
+      {renameDialog}
     </main>
   )
 }
