@@ -1,0 +1,22 @@
+export type UnitType = 'kg' | 'litre' | 'number'
+
+export interface Product {
+  id: string
+  name: string
+  image_path: string
+  unit_type: UnitType
+  category?: string
+  is_active: boolean
+  image_version: string
+  created_at?: string
+  updated_at?: string
+}
+
+export interface CartItem {
+  productId: string
+  name: string
+  unitType: UnitType
+  quantity: number
+  imagePath: string
+  imageVersion: string
+}

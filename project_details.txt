@@ -1,0 +1,948 @@
+# PROJECT: MOM'S GROCERY LIST – OFFLINE-FIRST MOBILE PWA
+
+## 1. PROJECT OVERVIEW
+
+Build a modern, attractive, simple-to-use grocery listing application primarily intended for my mother.
+
+The application must be designed exclusively for mobile phones, with iPhones as the primary target devices.
+
+It must be developed as a Progressive Web Application (PWA), installable on an iPhone Home Screen and capable of functioning independently without an internet connection after its initial setup.
+
+### Main Objective
+
+The application should allow the user to:
+
+1. View a catalogue of grocery products with their respective images and names.
+2. Select the required quantity for each product.
+3. Add multiple products to a shopping cart.
+4. Review all selected products and quantities.
+5. Share the complete grocery list as plain text through WhatsApp or any other application using the native iOS sharing interface.
+
+### Critical Architectural Requirement
+
+The application must follow a ONE-TIME INITIAL DOWNLOAD architecture.
+
+When the PWA is used for the first time on a device, download all product information and product images from Supabase and store them locally.
+
+After successful initial setup, the application must operate entirely using locally stored data.
+
+It must NOT contact Supabase again during normal application usage.
+
+Even when the device has no internet connection, the user must be able to:
+
+- Open the application.
+- Browse all products.
+- View all product images immediately.
+- Select quantities.
+- Add and remove products from the cart.
+- Review the grocery list.
+- Share the grocery list through the device's native sharing interface when the sharing target is available.
+
+---
+
+# 2. TECHNOLOGY STACK
+
+Use the following technologies:
+
+| Component | Technology |
+|---|---|
+| Frontend | React + TypeScript + Vite |
+| Styling | Tailwind CSS |
+| PWA | Vite PWA Plugin + Workbox |
+| Backend | Supabase |
+| Database | Supabase PostgreSQL |
+| Image Storage | Supabase Storage |
+| Local Database | IndexedDB using Dexie.js |
+| Image Caching | Cache Storage API |
+| Offline Support | Service Worker |
+| Hosting | Vercel |
+| Sharing | Web Share API |
+
+Avoid unnecessary technologies and dependencies.
+
+---
+
+# 3. UI/UX DESIGN REQUIREMENTS
+
+The application must be mobile-first.
+
+Do not create a desktop-first website and simply shrink it to mobile dimensions.
+
+The primary target is an iPhone, and the interface should feel similar to a lightweight native mobile application.
+
+### Design Reference
+
+Refer to the uploaded reference image for the product presentation concept.
+
+The reference contains:
+- A clearly visible product image.
+- The corresponding product name displayed nearby.
+- A simple product-oriented layout.
+
+Use this as visual inspiration, not as an exact design.
+
+### Design Characteristics
+
+- Modern and minimal interface.
+- Clean white or slightly warm background.
+- Soft and subtle shadows.
+- Rounded product cards.
+- Attractive typography.
+- Consistent spacing.
+- Clearly visible product photographs.
+- Large touch-friendly controls.
+- Comfortable readability for older users.
+- Simple navigation.
+- Avoid unnecessary animations.
+- Avoid excessive decorative elements.
+
+The application should look polished, compact, and presentable.
+
+### Main Screen Layout
+
+The main screen should contain:
+
+1. Application header: "My Grocery List".
+2. Small online/offline status indicator.
+3. Search bar to search products.
+4. Scrollable list or grid of grocery products.
+5. Floating Confirm button at the bottom-right corner.
+
+Each product card must contain:
+
+- Product image.
+- Product name.
+- Unit selector.
+- Quantity input wherever applicable.
+- Add to Cart interaction.
+- Selected quantity or cart status.
+
+Product images and names should be visually prominent.
+
+Maintain a consistent layout for all products, regardless of their measurement type.
+
+Do not make product images excessively large.
+
+---
+
+# 4. DYNAMIC PRODUCT CATALOGUE
+
+Products must NOT be hardcoded inside React components.
+
+The application must load product information from its local database after the initial setup.
+
+Supabase should provide the initial master product catalogue.
+
+The application must support adding, updating, deactivating, and removing products through database records without requiring frontend source-code modifications.
+
+### Product Database Structure
+
+Create a Supabase table named `products`.
+
+Suggested fields:
+
+| Field | Description |
+|---|---|
+| id | Unique product ID |
+| name | Product name |
+| image_path | Supabase Storage image path |
+| unit_type | kg / litre / number |
+| category | Optional category |
+| is_active | Whether product is displayed |
+| display_order | Product ordering |
+| image_version | Image revision identifier |
+| created_at | Creation timestamp |
+| updated_at | Last updated timestamp |
+
+The `unit_type` must determine which quantity selector appears.
+
+The measurement type must be predefined by the developer or administrator, not selected by the customer.
+
+### Initial Five Sample Products
+
+Start with exactly five products:
+
+1. Rice – kg
+2. Milk – litre
+3. Eggs – number
+4. Sugar – kg
+5. Cooking Oil – litre
+
+Use appropriate, attractive, realistic grocery product photographs.
+
+Do not use emojis as product images.
+
+Do not use random images unrelated to the actual products.
+
+### Product Image Requirements
+
+Store product images in Supabase Storage.
+
+Example:
+
+- Product name: Rice
+- Unit type: kg
+- Image path: products/rice.webp
+
+The database must store the image storage path, not an absolute path from a developer's computer.
+
+Use optimized WebP images.
+
+---
+
+# 5. QUANTITY SELECTION LOGIC
+
+The quantity selector must be generated dynamically according to the product's predefined measurement type.
+
+Implement the quantity-generation logic in a reusable utility function.
+
+## A. Products Measured in Kilograms (kg)
+
+Display a dropdown beside the product.
+
+The dropdown must contain:
+
+- 0.5 kg to 5 kg in increments of 0.5 kg.
+- 6 kg to 10 kg in increments of 1 kg.
+- 15 kg, 20 kg, and 25 kg.
+
+Complete dropdown:
+
+0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10, 15, 20, 25.
+
+## B. Products Measured in Litres (L)
+
+Use exactly the same selection pattern:
+
+- 0.5 L to 5 L in increments of 0.5 L.
+- 6 L to 10 L in increments of 1 L.
+- 15 L, 20 L, and 25 L.
+
+Complete dropdown:
+
+0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10, 15, 20, 25.
+
+## C. Products Measured in Numbers
+
+Do not display a predefined dropdown.
+
+Instead, display a numeric input field beside the product.
+
+Requirements:
+
+- Accept positive whole numbers only.
+- Minimum quantity: 1.
+- Prevent negative values.
+- Prevent decimal quantities.
+- Display an appropriate placeholder such as "Enter quantity".
+- Display the selected quantity clearly.
+
+Example:
+
+Eggs – 12 Nos.
+
+### Important
+
+The quantity selector must be generated dynamically according to `unit_type`.
+
+Do not hardcode separate selectors for individual products.
+
+---
+
+# 6. CART FUNCTIONALITY
+
+The user must be able to select multiple grocery products.
+
+Each product should have an easy-to-understand Add to Cart interaction.
+
+When a product is added:
+
+- Store its product ID.
+- Store its product name.
+- Store its measurement type.
+- Store the selected quantity.
+- Update the cart count.
+- Update the floating cart summary.
+
+The user must be able to:
+
+- Add products.
+- Remove products.
+- Change quantities.
+- Re-add previously removed products.
+- See the number of selected products.
+
+Adding the same product again should update its existing cart entry rather than creating duplicates.
+
+Persist cart information in IndexedDB.
+
+The cart must work entirely offline.
+
+Do not depend on Supabase for cart operations.
+
+Cart information must survive:
+- Page refresh.
+- Application closure.
+- Device restart.
+- Temporary loss of internet connectivity.
+
+Do not automatically clear the cart after sharing.
+
+Provide an explicit option to clear the cart or start a new grocery list.
+
+---
+
+# 7. FLOATING CONFIRM BUTTON
+
+A floating button must remain visible at the bottom-right corner of the mobile screen.
+
+Button text:
+
+"Confirm"
+
+Optionally display the number of selected products.
+
+Example:
+
+Confirm (3)
+
+Requirements:
+
+- Position it above the iPhone bottom safe area.
+- Prevent it from covering product controls.
+- Use an attractive and clearly visible design.
+- Disable it or indicate that the cart is empty when there are no selected products.
+- Maintain visibility while scrolling through the catalogue.
+
+When clicked, navigate to a dedicated grocery list review screen.
+
+---
+
+# 8. GROCERY LIST REVIEW SCREEN
+
+After clicking Confirm, display a complete summary of all selected grocery products.
+
+For each item, display:
+
+- Small product image thumbnail.
+- Product name.
+- Selected quantity.
+- Measurement unit.
+- Edit quantity option.
+- Remove option.
+
+Example:
+
+MY GROCERY LIST
+
+1. Rice – 5 kg
+2. Milk – 2 L
+3. Eggs – 12 Nos.
+4. Sugar – 1.5 kg
+5. Cooking Oil – 3 L
+
+The list must be dynamically generated from the cart.
+
+Provide two primary actions:
+
+1. Back / Edit List.
+2. Share.
+
+The user must be able to return to the catalogue and modify the list without losing existing selections.
+
+---
+
+# 9. NATIVE IOS SHARING – CRITICAL FEATURE
+
+The Share button must invoke the native iOS sharing interface.
+
+Use the Web Share API:
+
+`navigator.share()`
+
+The output must be plain text.
+
+Do NOT generate:
+- PDF files.
+- TXT files.
+- Images.
+- Documents.
+- Attachments.
+
+### Example Sharing Output
+
+MY GROCERY LIST
+
+1. Rice - 5 kg
+2. Milk - 2 L
+3. Eggs - 12 Nos.
+4. Sugar - 1.5 kg
+5. Cooking Oil - 3 L
+
+Total Products: 5
+
+### Expected Sharing Workflow
+
+1. User clicks Confirm.
+2. Application displays the grocery list review screen.
+3. User clicks Share.
+4. Native iOS Share Sheet opens.
+5. User selects WhatsApp.
+6. WhatsApp allows the user to choose the intended recipient.
+7. After selecting the recipient, the conversation should open with the grocery list prefilled in the message composer, where supported.
+8. User manually presses Send.
+
+### Technical Requirements
+
+Use:
+
+`navigator.share({ title: "My Grocery List", text: formattedGroceryList })`
+
+Requirements:
+
+- Feature detection.
+- Error handling.
+- Handle share cancellation gracefully.
+- Implement clipboard fallback if native sharing is unavailable.
+- Do not clear the cart if sharing is cancelled.
+- Do not require WhatsApp API integration.
+- Do not require a WhatsApp Business account.
+- Do not automatically send messages.
+- Do not automatically select contacts.
+
+IMPORTANT:
+
+The application can pass formatted text to the native sharing interface. The final recipient selection and message-sending behaviour are controlled by iOS and WhatsApp.
+
+Test the actual behaviour on a physical iPhone.
+
+If WhatsApp does not support the exact expected handoff through the native Share Sheet on a particular iOS version, investigate the official supported WhatsApp text-sharing URL as an optional fallback, without compromising the general native sharing experience.
+
+---
+
+# 10. ONE-TIME INITIAL DOWNLOAD AND OFFLINE-FIRST ARCHITECTURE
+
+This is one of the most important requirements of the entire project.
+
+The application must operate independently of Supabase after successful initial setup.
+
+## A. First-Time Application Setup
+
+When the PWA is opened for the first time on a device:
+
+1. Check whether the complete product catalogue is already stored locally.
+2. If no local catalogue exists, connect to Supabase.
+3. Fetch all active product records.
+4. Download all corresponding product images.
+5. Store product information in IndexedDB.
+6. Store actual image files in Cache Storage.
+7. Verify that every required product record has been stored.
+8. Verify that every required image has been downloaded and cached.
+9. Mark initial setup as complete only after successful verification.
+10. Display the grocery catalogue.
+
+Display a simple setup screen with download progress.
+
+Example:
+
+"Preparing your grocery list..."
+
+"Downloading products: 5/5"
+
+"Downloading images: 5/5"
+
+"Setup complete!"
+
+The initial download must be completed while an internet connection is available.
+
+If the connection fails during initial setup:
+
+- Preserve successfully downloaded data.
+- Allow retrying the incomplete downloads.
+- Do not mark setup as complete.
+- Do not display an incomplete catalogue as a fully initialized application.
+
+## B. Subsequent Application Launches
+
+Once initial setup has completed successfully:
+
+- Do not fetch products from Supabase again.
+- Do not make database requests when the application opens.
+- Do not depend on internet connectivity.
+- Load product records directly from IndexedDB.
+- Load images directly from Cache Storage.
+- Load cart information from IndexedDB.
+- Allow the entire shopping workflow offline.
+
+The application must not wait for an API request to fail before loading local products.
+
+Local data must be the primary source of truth during normal usage.
+
+## C. Product Information Storage
+
+Use IndexedDB through Dexie.js.
+
+Create a local products table containing:
+
+- id
+- name
+- unit_type
+- category
+- image_path
+- display_order
+- is_active
+- image_version
+
+Create a separate cart table.
+
+The local database must support reliable persistence and retrieval.
+
+Do not use browser Local Storage for storing large product images.
+
+Do not store large base64 image strings in Local Storage.
+
+## D. Product Image Storage and Loading
+
+This requirement is extremely important.
+
+Every product image must be downloaded during initial setup.
+
+Do not wait for the user to scroll to a product before downloading its image.
+
+After initial setup:
+
+- All five product images must be available offline.
+- Images must load from the device's cache.
+- No remote image request should be necessary.
+- Images should appear immediately when the catalogue opens.
+- Product names and their corresponding images must remain correctly associated.
+
+Use Cache Storage with stable cache keys based on product ID and image version.
+
+Use the Service Worker to support reliable application asset caching.
+
+Provide a locally cached fallback image if an individual product image is unavailable.
+
+Do not depend exclusively on remote image URLs.
+
+Do not use external image search URLs at runtime.
+
+Images can be lazy-rendered for performance, but all required image files must already be cached during the initial setup.
+
+## E. Persistent Browser Storage
+
+Request persistent storage using:
+
+`navigator.storage.persist()`
+
+Check storage availability.
+
+Handle errors and missing cached data gracefully.
+
+Do not assume installing a PWA automatically guarantees permanent storage.
+
+iOS may evict website storage under certain conditions. Explain this limitation in the README and implement a recovery mechanism if local data is missing or corrupted.
+
+## F. Offline Catalogue Behaviour
+
+When the application starts:
+
+1. Check the local initialization status.
+2. If initialized, load the catalogue from IndexedDB.
+3. Load corresponding images from Cache Storage.
+4. Display the application without contacting Supabase.
+
+If essential local data is missing, display a recovery screen.
+
+Do not silently display an empty catalogue.
+
+---
+
+# 11. SUPABASE BACKEND
+
+Create a clean Supabase integration.
+
+Use:
+
+- PostgreSQL for product records.
+- Supabase Storage for product images.
+- Supabase JavaScript client for initial data download.
+
+Create appropriate SQL migration or setup scripts.
+
+Provide:
+
+- Products table creation SQL.
+- Required indexes.
+- Sample product insertion SQL.
+- Storage bucket creation instructions.
+- Appropriate Row Level Security policies.
+
+Ordinary users must not be able to modify the master product catalogue.
+
+Only authorized administrators should be able to add, update, or delete products.
+
+Never expose the Supabase service-role key in frontend code.
+
+Use environment variables:
+
+VITE_SUPABASE_URL=
+
+VITE_SUPABASE_ANON_KEY=
+
+IMPORTANT:
+
+Supabase is used only for the initial catalogue and image download in this version.
+
+Do not implement automatic background synchronization.
+
+Do not make repeated product requests to Supabase.
+
+Do not implement periodic catalogue synchronization.
+
+---
+
+# 12. PRODUCT MANAGEMENT AND DEVELOPER-FRIENDLY CONFIGURATION
+
+The application must be easy to maintain.
+
+A developer should be able to add or remove products without modifying React components or frontend source code.
+
+For example:
+
+Product name: Banana
+
+Unit type: kg
+
+Image path: products/banana.webp
+
+After the product is added to Supabase, it should be available to newly initialized devices during their initial download.
+
+The application should automatically:
+
+1. Read the product name.
+2. Identify its measurement type.
+3. Generate the appropriate quantity selector.
+4. Associate the correct product image.
+5. Make it available for cart selection.
+
+Deactivating or deleting a product should remove it from the master catalogue for future initial downloads.
+
+IMPORTANT:
+
+Because this version uses one-time downloading, product changes made in Supabase will not automatically appear on already initialized devices.
+
+Do not introduce automatic updates.
+
+An optional manual catalogue reset/re-download feature may be considered in a future version, with an explicit user confirmation and appropriate cart-preservation handling.
+
+Optionally provide a protected administrator interface for product management, but prioritize the customer-facing grocery application.
+
+---
+
+# 13. PWA AND IOS REQUIREMENTS
+
+Configure the application as a proper installable PWA.
+
+Requirements:
+
+- Web app manifest.
+- Application name and short name.
+- Custom application icons.
+- Service Worker.
+- Offline fallback.
+- Appropriate theme colour.
+- Standalone display mode.
+- iOS-compatible viewport configuration.
+- Safe-area handling.
+- Touch-friendly controls.
+- Responsive layout for different iPhone screen sizes.
+
+The application should work when launched from the iPhone Home Screen.
+
+Use appropriate CSS safe-area handling:
+
+`env(safe-area-inset-bottom)`
+
+Ensure the floating Confirm button does not overlap the iPhone home indicator.
+
+Provide installation instructions:
+
+1. Open the deployed Vercel URL in Safari.
+2. Tap the Share icon.
+3. Select Add to Home Screen.
+4. Add the application.
+
+Test offline functionality after initial setup and image caching.
+
+Do not assume that service worker registration alone guarantees complete offline functionality.
+
+---
+
+# 14. VERCEL DEPLOYMENT
+
+Prepare the application for Vercel deployment.
+
+Requirements:
+
+- Correct Vite build configuration.
+- SPA routing configuration.
+- Environment variable configuration.
+- Production build verification.
+- HTTPS deployment.
+- No hardcoded localhost URLs in production.
+- Correct nested route refresh handling.
+- Proper PWA asset paths.
+
+Provide a README explaining:
+
+1. Project installation.
+2. Dependency installation.
+3. Environment variable configuration.
+4. Supabase project configuration.
+5. Database setup.
+6. Image upload procedure.
+7. Local development.
+8. Production build.
+9. Vercel deployment.
+10. iPhone PWA installation.
+
+---
+
+# 15. SUGGESTED PROJECT STRUCTURE
+
+Use a modular, reusable, maintainable architecture.
+
+Suggested structure:
+
+src/
+  components/
+    Header.tsx
+    ProductCard.tsx
+    QuantitySelector.tsx
+    FloatingConfirmButton.tsx
+    CartItem.tsx
+    OfflineIndicator.tsx
+    SetupProgress.tsx
+
+  pages/
+    GroceryCatalogue.tsx
+    GroceryReview.tsx
+    AdminProducts.tsx
+
+  services/
+    supabase.ts
+    initialDownloadService.ts
+    productService.ts
+    sharingService.ts
+    imageCacheService.ts
+
+  database/
+    indexedDB.ts
+    cartRepository.ts
+    productRepository.ts
+
+  hooks/
+    useProducts.ts
+    useCart.ts
+    useOnlineStatus.ts
+
+  utils/
+    quantityOptions.ts
+    formatGroceryList.ts
+
+  types/
+    product.ts
+    cart.ts
+
+  App.tsx
+  main.tsx
+
+public/
+  icons/
+  images/
+  offline.html
+
+This is a suggested structure. Improve it if necessary without compromising modularity.
+
+---
+
+# 16. FUNCTIONAL TEST CASES
+
+Verify every requirement before considering the application complete.
+
+### Product Catalogue
+
+1. Exactly five initial sample products are displayed.
+2. Each product displays the correct image.
+3. Each product displays the correct name.
+4. Kilogram products show the correct kg dropdown.
+5. Litre products show the correct litre dropdown.
+6. Number-based products accept positive integers only.
+7. Products are loaded dynamically from local storage after setup.
+
+### Cart
+
+8. Multiple products can be added.
+9. Adding the same product does not create duplicate entries.
+10. Quantities can be changed.
+11. Products can be removed.
+12. Cart information survives page refresh.
+13. Cart information survives application closure.
+14. Cart works without internet.
+
+### Review and Sharing
+
+15. Confirm opens the review screen.
+16. Review screen displays accurate product names and quantities.
+17. Product thumbnails appear correctly.
+18. Share opens the native iOS sharing interface when supported.
+19. WhatsApp receives the formatted plain-text list where supported.
+20. User can select the recipient.
+21. The list appears prefilled in the message composer where supported.
+22. The user manually presses Send.
+23. Sharing cancellation does not clear the cart.
+24. Clipboard fallback works.
+
+### Offline Functionality
+
+25. Initial setup downloads every product record.
+26. Initial setup downloads every product image.
+27. All product information is available locally.
+28. All product images are available locally.
+29. PWA opens without internet after setup.
+30. Product names load without internet.
+31. Product images load without internet.
+32. Cart functionality works without internet.
+33. Review screen works without internet.
+34. Local data survives application closure and device restart.
+35. No Supabase requests are made during subsequent normal application launches.
+
+### Deployment
+
+36. PWA installs correctly through iPhone Safari.
+37. Application launches in standalone mode.
+38. Floating button respects iPhone safe areas.
+39. Vercel production build succeeds.
+40. All major functionality works on a physical iPhone.
+
+---
+
+# 17. DEVELOPMENT PHASES
+
+Do not generate the entire project in one unverified step.
+
+Develop and test it incrementally.
+
+### Phase 1: Project Setup
+- React.
+- TypeScript.
+- Vite.
+- Tailwind CSS.
+- PWA configuration.
+- Basic mobile layout.
+
+### Phase 2: Grocery Catalogue UI
+- Five sample products.
+- Product images.
+- Product cards.
+- Search functionality.
+- Quantity selectors.
+
+Initially use local sample product data and image files to develop the UI.
+
+### Phase 3: Cart Functionality
+- Add to cart.
+- Edit quantities.
+- Remove products.
+- Cart persistence.
+- Floating Confirm button.
+
+### Phase 4: Review and Sharing
+- Grocery review screen.
+- Formatted plain-text generation.
+- Native iOS Share Sheet.
+- WhatsApp sharing verification.
+- Clipboard fallback.
+
+### Phase 5: Supabase Integration
+- Database creation.
+- Storage bucket.
+- Initial product download.
+- Initial image download.
+- Download progress.
+- Setup verification.
+
+### Phase 6: Local-First Offline Architecture
+- IndexedDB integration.
+- Dexie.js repositories.
+- Cache Storage integration.
+- Service Worker.
+- Offline image loading.
+- Offline catalogue loading.
+- Persistent storage request.
+
+### Phase 7: Product Management
+- Developer-friendly product configuration.
+- Optional protected admin interface.
+- Product activation/deactivation.
+
+### Phase 8: PWA and Deployment
+- iOS PWA testing.
+- Vercel configuration.
+- Production deployment.
+- README documentation.
+
+### Phase 9: Complete Testing
+- Actual iPhone testing.
+- Airplane Mode testing.
+- Application restart testing.
+- WhatsApp sharing testing.
+- Final UI and bug fixes.
+
+After completing each phase:
+
+- Verify the implementation.
+- Fix errors before proceeding.
+- Maintain reusable and clean code.
+- Avoid unnecessary dependencies.
+- Do not leave important features as placeholders.
+- Explain what was implemented and how to test it.
+
+---
+
+# 18. FINAL EXPECTED DELIVERABLE
+
+Deliver a fully functional, attractive, mobile-only grocery listing PWA that:
+
+1. Can be deployed through Vercel.
+2. Can be installed on an iPhone Home Screen.
+3. Downloads its complete product catalogue and images from Supabase during initial device setup.
+4. Stores product details in IndexedDB.
+5. Stores product image files in Cache Storage.
+6. Does not need Supabase for subsequent normal usage.
+7. Displays all product names and images offline.
+8. Supports kg, litre, and number-based quantity selection.
+9. Provides complete cart functionality.
+10. Displays a grocery list review screen.
+11. Shares the grocery list as plain text through the native iOS sharing interface.
+12. Supports WhatsApp sharing with prefilled message text where supported.
+13. Keeps the cart intact until the user explicitly clears it.
+
+## FINAL PRIORITIES
+
+The order of importance is:
+
+1. Simplicity and ease of use for my mother.
+2. Excellent mobile UI/UX.
+3. Reliable offline functionality.
+4. Immediate availability of product images.
+5. Accurate quantity selection.
+6. Reliable cart persistence.
+7. Easy WhatsApp and native sharing.
+8. Developer-friendly product management.
+9. Clean architecture and maintainable code.
+
+Do not overcomplicate the application.
+
+Build a lightweight, reliable, polished grocery-list application that feels like a native iPhone app and works independently of the internet after its initial setup.

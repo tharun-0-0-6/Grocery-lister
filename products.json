@@ -1,0 +1,54 @@
+{
+  "_example_not_synced": {
+    "id": ["/rice", "/milk/", "/eggs"],
+    "name": ["/any product name", "/example: Banana"],
+    "image_file": [
+      "/public/images/banana.jpg",
+      "/public/images/banana.jpeg",
+      "/public/images/banana.png",
+      "/public/images/banana.webp"
+    ],
+    "unit_type": ["/kg", "/litre", "/number"],
+    "category": ["/any category name", "/null", "/omit this key"]
+  },
+
+
+
+  "products": [
+    {
+      "id": "rice",
+      "name": "Rice",
+      "image_file": "public/images/rice.jpg",
+      "unit_type": "kg",
+      "category": "Staples"
+    },
+    {
+      "id": "milk",
+      "name": "Milk",
+      "image_file": "public/images/milk.jpg",
+      "unit_type": "litre",
+      "category": "Dairy"
+    },
+    {
+      "id": "eggs",
+      "name": "Eggs",
+      "image_file": "public/images/eggs.jpg",
+      "unit_type": "number",
+      "category": "Dairy"
+    },
+    {
+      "id": "sugar",
+      "name": "Sugar",
+      "image_file": "public/images/sugar.jpg",
+      "unit_type": "kg",
+      "category": "Staples"
+    },
+    {
+      "id": "oil",
+      "name": "Cooking Oil",
+      "image_file": "public/images/oil.jpg",
+      "unit_type": "litre",
+      "category": "Cooking"
+    }
+  ]
+}

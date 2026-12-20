@@ -1,0 +1,54 @@
+import { db } from '../database/indexedDB'
+import { productRepository } from '../database/repositories'
+import type { Product, UnitType } from '../types'
+import catalogue from '../../products.json'
+import { fetchInitialProducts, getSupabaseImageUrl, isSupabaseConfigured } from './supabase'
+import { cacheProductImage } from './imageCacheService'
+
+function readUnitType(unitType: string): UnitType {
+  if (unitType === 'kg' || unitType === 'litre' || unitType === 'number') return unitType
+  throw new Error(`Unsupported unit type in products.json: ${unitType}`)
+}
+
+export const demoProducts: Product[] = catalogue.products.map((product) => {
+  const imagePath = product.image_file.replace(/^public[\\/]/, '').replace(/\\/g, '/')
+  if (imagePath === product.image_file) throw new Error(`Product image must be inside public/: ${product.image_file}`)
+  return {
+    id: product.id,
+    name: product.name,
+    unit_type: readUnitType(product.unit_type),
+    image_path: `/${imagePath}`,
+    category: product.category,
+    is_active: true,
+    image_version: 'local'
+  }
+})
+
+export async function isInitialized() {
+  const meta = await db.meta.get('initialized')
+  if (!meta?.value) return false
+  const products = await productRepository.getAll()
+  return products.length > 0
+}
+
+export async function initializeCatalogue(
+  onProgress: (downloaded: number, total: number) => void
+) {
+  let products = await fetchInitialProducts()
+  if (!isSupabaseConfigured()) products = demoProducts
+
+  await productRepository.replaceAll(products)
+
+  for (let index = 0; index < products.length; index += 1) {
+    const product = products[index]
+    const sourceUrl = product.image_path.startsWith('/')
+      ? product.image_path
+      : getSupabaseImageUrl(product.image_path)
+    await cacheProductImage(product.id, product.image_version, sourceUrl)
+    onProgress(index + 1, products.length)
+  }
+
+  const stored = await db.products.count()
+  if (stored !== products.length) throw new Error('Product setup could not be verified')
+  await db.meta.put({ key: 'initialized', value: true })
+}
