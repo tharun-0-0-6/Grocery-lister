@@ -12,3 +12,9 @@ export async function shareText(text: string) {
   await navigator.clipboard.writeText(text)
   return 'copied'
 }
+
+export function shareViaWhatsApp(text: string) {
+  const url = new URL('https://wa.me/')
+  url.searchParams.set('text', text)
+  window.location.assign(url.toString())
+}

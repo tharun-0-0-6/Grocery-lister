@@ -201,6 +201,15 @@ button { cursor: pointer; }
 .remove-button { grid-column: 2; justify-self: start; align-self: end; border: 0; background: transparent; color: #bd6d54; padding: 0; font-size: 12px; font-weight: 800; }
 .review-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .review-actions button { width: 100%; }
+.review-back-button { grid-column: 1 / -1; }
+.whatsapp-button {
+  min-height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: #1b9f61;
+  color: #fff;
+  font-weight: 800;
+}
 .share-button { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .share-button span { font-size: 20px; }
 .empty-state { min-height: 420px; display: grid; place-content: center; justify-items: center; text-align: center; }

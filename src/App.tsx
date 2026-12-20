@@ -3,7 +3,7 @@ import type { CartItem, Product, UnitType } from './types'
 import { db } from './database/indexedDB'
 import { cartRepository, productRepository, savedListRepository } from './database/repositories'
 import { initializeCatalogue, isInitialized } from './services/initialDownloadService'
-import { shareText } from './services/sharingService'
+import { shareText, shareViaWhatsApp } from './services/sharingService'
 import { formatGroceryList } from './utils/formatGroceryList'
 import { ProductImage } from './components/ProductImage'
 import { QuantitySelector } from './components/QuantitySelector'
@@ -190,6 +190,10 @@ function App() {
     }
   }
 
+  const handleWhatsAppShare = () => {
+    shareViaWhatsApp(formatGroceryList(cart))
+  }
+
   if (loading) {
     return (
       <main className="setup-screen">
@@ -262,7 +266,8 @@ function App() {
                 ))}
               </div>
               <div className="review-actions">
-                <button className="secondary-button" type="button" onClick={() => setReview(false)}>Back / Edit List</button>
+                <button className="secondary-button review-back-button" type="button" onClick={() => setReview(false)}>Back / Edit List</button>
+                <button className="whatsapp-button" type="button" onClick={handleWhatsAppShare}>WhatsApp</button>
                 <button className="share-button" type="button" onClick={handleShare}>
                   <span aria-hidden="true">↗</span> Share
                 </button>

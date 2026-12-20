@@ -2,7 +2,6 @@ import { db } from '../database/indexedDB'
 import { productRepository } from '../database/repositories'
 import type { Product, UnitType } from '../types'
 import catalogue from '../../products.json'
-import { fetchInitialProducts, getSupabaseImageUrl, isSupabaseConfigured } from './supabase'
 import { cacheProductImage } from './imageCacheService'
 
 function readUnitType(unitType: string): UnitType {
@@ -34,6 +33,7 @@ export async function isInitialized() {
 export async function initializeCatalogue(
   onProgress: (downloaded: number, total: number) => void
 ) {
+  const { fetchInitialProducts, getSupabaseImageUrl, isSupabaseConfigured } = await import('./supabase')
   let products = await fetchInitialProducts()
   if (!isSupabaseConfigured()) products = demoProducts
 
