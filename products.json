@@ -9,42 +9,42 @@
 
   "products": [
     {
-      "id": "rice",
+      "id": "arisi",
       "name": "அரிசி",
       "image_file": "public/images/rice.jpg",
       "unit_type": "kg",
       "category": "Staples"
     },
     {
-      "id": "milk",
+      "id": "paal",
       "name": "பால்",
       "image_file": "public/images/milk.jpg",
       "unit_type": "litre",
       "category": "Dairy"
     },
     {
-      "id": "eggs",
+      "id": "muttai",
       "name": " முட்டை",
       "image_file": "public/images/eggs.jpg",
       "unit_type": "number",
       "category": "Dairy"
     },
     {
-      "id": "coriander",
+      "id": "kothamalli",
       "name": "கொத்தமல்லி",
       "image_file": "public/images/coriander.svg",
       "unit_type": "rupee",
       "category": "Herbs"
     },
     {
-      "id": "sugar",
+      "id": "sakkarai",
       "name": "சக்கரை",
       "image_file": "public/images/sugar.jpg",
       "unit_type": "kg",
       "category": "Staples"
     },
     {
-      "id": "oil",
+      "id": "ennai",
       "name": "எண்ணை",
       "image_file": "public/images/oil.jpg",
       "unit_type": "litre",
