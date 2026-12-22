@@ -654,7 +654,10 @@ function App() {
         {displayedProducts.map((product) => {
           const currentItem = (activeFavorite?.items ?? cart).find((item) => item.productId === product.id)
           return (
-            <article className="product-card" key={product.id}>
+            <article
+              className={`product-card${currentItem && !activeFavorite ? ' is-in-cart' : ''}`}
+              key={product.id}
+            >
               <ProductImage
                 productId={product.id}
                 imagePath={product.image_path}
@@ -692,9 +695,25 @@ function App() {
                     )}
                   </div>
                 ) : (
-                  <button className="add-button" type="button" onClick={() => addToCart(product)}>
-                    {currentItem ? 'Update list' : 'Add to Cart'}
-                  </button>
+                  currentItem ? (
+                    <div className="product-cart-actions">
+                      <button className="add-button" type="button" onClick={() => addToCart(product)}>
+                        Update list
+                      </button>
+                      <button
+                        className="product-remove-button"
+                        type="button"
+                        onClick={() => removeCartItem(product.id)}
+                        aria-label={`Remove ${product.name} from list`}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ) : (
+                    <button className="add-button" type="button" onClick={() => addToCart(product)}>
+                      Add to Cart
+                    </button>
+                  )
                 )}
               </div>
             </article>
