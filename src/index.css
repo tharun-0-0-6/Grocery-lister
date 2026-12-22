@@ -133,7 +133,7 @@ button { cursor: pointer; }
   background: #fff;
   box-shadow: 0 8px 22px rgba(45, 74, 56, 0.07);
 }
-.product-card.is-in-cart { background: #e6f3e8; border-color: #c1dec5; }
+.product-card.is-in-list { background: #e6f3e8; border-color: #c1dec5; }
 .product-image {
   width: 98px;
   height: 107px;
@@ -184,18 +184,6 @@ button { cursor: pointer; }
   font-weight: 800;
 }
 .product-remove-button:active { transform: translateY(1px); background: #f8e9e6; }
-.favorite-product-actions { display: grid; grid-template-columns: minmax(0, 1fr) 40px; gap: 7px; }
-.favorite-product-delete {
-  width: 40px;
-  height: 40px;
-  border: 0;
-  border-radius: 11px;
-  background: #c83f43;
-  color: #fff;
-  font-size: 24px;
-  line-height: 1;
-}
-
 .floating-bar {
   position: fixed;
   z-index: 20;

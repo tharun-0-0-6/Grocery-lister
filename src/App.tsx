@@ -655,7 +655,7 @@ function App() {
           const currentItem = (activeFavorite?.items ?? cart).find((item) => item.productId === product.id)
           return (
             <article
-              className={`product-card${currentItem && !activeFavorite ? ' is-in-cart' : ''}`}
+              className={`product-card${currentItem ? ' is-in-list' : ''}`}
               key={product.id}
             >
               <ProductImage
@@ -679,21 +679,25 @@ function App() {
                   />
                 </label>
                 {activeFavorite ? (
-                  <div className="favorite-product-actions">
-                    <button className="add-button" type="button" onClick={() => addToFavorite(product)}>
-                      {currentItem ? 'Update list' : 'Add to list'}
-                    </button>
-                    {currentItem && (
+                  currentItem ? (
+                    <div className="product-cart-actions">
+                      <button className="add-button" type="button" onClick={() => addToFavorite(product)}>
+                        Update list
+                      </button>
                       <button
-                        className="favorite-product-delete"
+                        className="product-remove-button"
                         type="button"
                         onClick={() => removeFavoriteItem(product.id)}
-                        aria-label={`Delete ${product.name} from ${activeFavorite.name}`}
+                        aria-label={`Remove ${product.name} from ${activeFavorite.name}`}
                       >
-                        ×
+                        Remove
                       </button>
-                    )}
-                  </div>
+                    </div>
+                  ) : (
+                    <button className="add-button" type="button" onClick={() => addToFavorite(product)}>
+                      Add to list
+                    </button>
+                  )
                 ) : (
                   currentItem ? (
                     <div className="product-cart-actions">
