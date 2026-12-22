@@ -10,21 +10,21 @@
   "products": [
     {
       "id": "rice",
-      "name": "Rice",
+      "name": "அரிசி",
       "image_file": "public/images/rice.jpg",
       "unit_type": "kg",
       "category": "Staples"
     },
     {
       "id": "milk",
-      "name": "Milk",
+      "name": "பால்",
       "image_file": "public/images/milk.jpg",
       "unit_type": "litre",
       "category": "Dairy"
     },
     {
       "id": "eggs",
-      "name": "Eggs",
+      "name": " முட்டை",
       "image_file": "public/images/eggs.jpg",
       "unit_type": "number",
       "category": "Dairy"
@@ -38,14 +38,14 @@
     },
     {
       "id": "sugar",
-      "name": "Sugar",
+      "name": "சக்கரை",
       "image_file": "public/images/sugar.jpg",
       "unit_type": "kg",
       "category": "Staples"
     },
     {
       "id": "oil",
-      "name": "Cooking Oil",
+      "name": "எண்ணை",
       "image_file": "public/images/oil.jpg",
       "unit_type": "litre",
       "category": "Cooking"
