@@ -7,8 +7,6 @@
     "category": ["/any category name", "/null", "/omit this key"]
   },
 
-
-
   "products": [
     {
       "id": "rice",
@@ -33,7 +31,7 @@
     },
     {
       "id": "coriander",
-      "name": "Coriander",
+      "name": "கொத்தமல்லி",
       "image_file": "public/images/coriander.svg",
       "unit_type": "rupee",
       "category": "Herbs"
