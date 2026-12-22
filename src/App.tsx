@@ -9,6 +9,10 @@ import { ProductImage } from './components/ProductImage'
 import { QuantitySelector } from './components/QuantitySelector'
 import { CartItem as CartItemRow } from './components/CartItem'
 
+function matchesProductSearch(product: Pick<Product, 'id' | 'name'>, term: string) {
+  return product.name.toLowerCase().includes(term) || product.id.toLowerCase().includes(term)
+}
+
 function App() {
   const [loading, setLoading] = useState(true)
   const [setupError, setSetupError] = useState('')
@@ -161,7 +165,7 @@ function App() {
 
   const visibleProducts = useMemo(() => {
     const term = search.trim().toLowerCase()
-    return term ? products.filter((product) => product.name.toLowerCase().includes(term)) : products
+    return term ? products.filter((product) => matchesProductSearch(product, term)) : products
   }, [products, search])
 
   const activeFavorite = favoriteLists.find((list) => list.id === activeFavoriteId) ?? null
@@ -175,7 +179,7 @@ function App() {
       is_active: true,
       image_version: item.imageVersion
     }))
-    .filter((product) => product.name.toLowerCase().includes(search.trim().toLowerCase()))
+    .filter((product) => matchesProductSearch(product, search.trim().toLowerCase()))
   const displayedProducts = activeFavorite && !addingFavoriteProducts
     ? favoriteProducts ?? []
     : visibleProducts
