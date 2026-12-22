@@ -133,7 +133,7 @@ button { cursor: pointer; }
   background: #fff;
   box-shadow: 0 8px 22px rgba(45, 74, 56, 0.07);
 }
-.product-card.is-in-cart { background: #f2f8f3; border-color: #d7e8da; }
+.product-card.is-in-cart { background: #e6f3e8; border-color: #c1dec5; }
 .product-image {
   width: 98px;
   height: 107px;
